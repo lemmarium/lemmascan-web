@@ -4,11 +4,11 @@ Decoupled static React + TypeScript block, bounty, and Lean 4 formal proof explo
 
 ## Architecture
 
-LemmaScan is a pure static SPA (`dist/`). It requires **zero backend server of its own** and talks solely to any compatible headless `lemmascan-sidecar` API host (`/api/v1/*`):
+LemmaScan is a pure static SPA (`dist/`). It requires **zero backend server of its own** and talks solely to any compatible headless `lemmascan` API host (`/api/v1/*`):
 
 - Pass `?api=https://api.devnet.lemmascan.org` in the URL, or
-- Enter any `lemmascan-sidecar` URL in the top **Explorer API** bar (persisted to `localStorage`), or
-- Bake a default host at build time via `VITE_DEFAULT_API_HOST=https://api.devnet.lemmascan.org`.
+- Enter any `lemmascan` API URL in the top **Explorer API** bar (persisted to `localStorage`), or
+- Bake a default host at build time via `VITE_DEFAULT_API_HOST=https://api.devnet.lemmascan.org` (if omitted in production builds, defaults to same-origin `window.location.origin` for Caddy/Nginx setups).
 
 ## Development
 

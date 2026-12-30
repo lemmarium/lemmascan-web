@@ -17,12 +17,20 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'lemmascan_api_host';
+const CONFIGURED_DEFAULT_HOST = (
+  import.meta.env.VITE_DEFAULT_API_HOST as string | undefined
+)?.trim();
 const DEFAULT_HOST =
-  (import.meta.env.VITE_DEFAULT_API_HOST as string | undefined)?.trim() ||
-  'http://127.0.0.1:8080';
+  CONFIGURED_DEFAULT_HOST ||
+  (import.meta.env.DEV
+    ? 'http://127.0.0.1:8080'
+    : typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)
+      ? window.location.origin
+      : 'http://127.0.0.1:8080');
 
 export const API_PRESETS: Array<{ label: string; url: string }> = [
-  { label: 'Local Sidecar', url: 'http://127.0.0.1:8080' },
+  ...(CONFIGURED_DEFAULT_HOST ? [{ label: 'Default API', url: CONFIGURED_DEFAULT_HOST }] : []),
+  { label: 'Local LemmaScan API', url: 'http://127.0.0.1:8080' },
 ];
 
 export function normalizeApiHost(raw: string): string {

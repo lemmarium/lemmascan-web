@@ -166,7 +166,7 @@ export function App() {
         {connError && (
           <div className="alert alert-err">
             Cannot reach Explorer API at <code className="mono">{apiHost}</code>: {connError}. Enter a
-            running <code className="mono">lemmascan-sidecar</code> host above (or pass{' '}
+            running <code className="mono">lemmascan</code> API host above (or pass{' '}
             <code className="mono">?api=https://...</code>).
           </div>
         )}
