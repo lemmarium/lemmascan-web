@@ -1,0 +1,26 @@
+# LemmaScan
+
+Decoupled static React + TypeScript block, bounty, and Lean 4 formal proof explorer for the **Lemmarium** network.
+
+## Architecture
+
+LemmaScan is a pure static SPA (`dist/`). It requires **zero backend server of its own** and talks solely to any compatible headless `lemmascan-sidecar` API host (`/api/v1/*`):
+
+- Pass `?api=https://api.devnet.lemmascan.org` in the URL, or
+- Enter any `lemmascan-sidecar` URL in the top **Explorer API** bar (persisted to `localStorage`), or
+- Bake a default host at build time via `VITE_DEFAULT_API_HOST=https://api.devnet.lemmascan.org`.
+
+## Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Production Static Build (Cloudflare Pages / GitHub Pages / Vercel / Nginx)
+
+```bash
+VITE_DEFAULT_API_HOST=https://api.devnet.lemmascan.org npm run build
+```
+
+Upload `dist/` to any static host — LemmaScan uses hash routing (`#/blocks`, `#/goals`, `#/stubs`, `#/tx/...`), so no custom server rewrite rules are required.
