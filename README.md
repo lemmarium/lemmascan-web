@@ -1,4 +1,4 @@
-# LemmaScan
+# LemmaScan Web (`lemmascan-web`)
 
 Decoupled static React + TypeScript block, bounty, and Lean 4 formal proof explorer for the **Lemmarium** network.
 
