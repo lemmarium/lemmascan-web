@@ -23,4 +23,4 @@ npm run dev
 VITE_DEFAULT_API_HOST=https://api.devnet.lemmascan.org npm run build
 ```
 
-Upload `dist/` to any static host — LemmaScan uses hash routing (`#/blocks`, `#/goals`, `#/stubs`, `#/tx/...`), so no custom server rewrite rules are required.
+Upload `dist/` to any static host — LemmaScan uses hash routing (`#/blocks`, `#/goals`, `#/stubs`, `#/roster`, `#/tx/...`), so no custom server rewrite rules are required. The `#/roster` view displays on-chain Validators & Archive DA nodes alongside live online status, signed `software_version` (`semver`), and observed network peers (`/api/v1/roster` and `/api/v1/peers`).
