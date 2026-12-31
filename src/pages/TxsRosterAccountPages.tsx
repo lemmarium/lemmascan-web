@@ -4,12 +4,31 @@ import { LeanCode } from '../components/LeanCode';
 import type {
   AccountResponse,
   FaucetResponse,
+  NetworkPeer,
   RosterNode,
   SearchResponse,
   SourceResponse,
   TxDetailResponse,
   TxRow,
 } from '../types';
+
+function formatUnixMs(msStr?: string | null): string {
+  if (!msStr) return '—';
+  const n = Number(msStr);
+  if (!Number.isFinite(n) || n <= 0) return '—';
+  return new Date(n).toLocaleString();
+}
+
+function roleBadge(role: string): { label: string; tone: string } {
+  switch (role) {
+    case 'archive':
+      return { label: 'ARCHIVE DA', tone: 'ok' };
+    case 'validator':
+      return { label: 'HOT VALIDATOR', tone: 'info' };
+    default:
+      return { label: 'OBSERVER', tone: 'neutral' };
+  }
+}
 
 export function TxsListPage({
   apiHost,
@@ -251,15 +270,23 @@ export function RosterPage({
 }) {
   const [archiveOnly, setArchiveOnly] = useState(false);
   const [nodes, setNodes] = useState<RosterNode[]>([]);
+  const [peers, setPeers] = useState<NetworkPeer[]>([]);
+  const [versionCounts, setVersionCounts] = useState<Record<string, number>>({});
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    explorerApi
-      .listRoster(apiHost, archiveOnly)
-      .then((res) => {
+    Promise.all([
+      explorerApi.listRoster(apiHost, archiveOnly),
+      explorerApi.listPeers(apiHost, false).catch(() => null),
+    ])
+      .then(([rosterRes, peersRes]) => {
         if (!cancelled) {
-          setNodes(res.data.roster);
+          setNodes(rosterRes.data.roster);
+          if (peersRes) {
+            setPeers(peersRes.data.peers);
+            setVersionCounts(peersRes.data.version_counts ?? {});
+          }
           setErr(null);
         }
       })
@@ -270,6 +297,10 @@ export function RosterPage({
       cancelled = true;
     };
   }, [apiHost, archiveOnly, refreshTick]);
+
+  const versionEntries = Object.entries(versionCounts).sort(
+    (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+  );
 
   return (
     <div className="page">
@@ -292,6 +323,9 @@ export function RosterPage({
               <tr>
                 <th>Node ID</th>
                 <th>Role</th>
+                <th>Status</th>
+                <th>Version</th>
+                <th>Last Seen</th>
                 <th>Sealed Sectors (32 MiB)</th>
                 <th>Lease Until</th>
                 <th>Kernel Stack</th>
@@ -301,13 +335,32 @@ export function RosterPage({
             <tbody>
               {nodes.map((n) => (
                 <tr key={n.node_id}>
-                  <td className="mono">{shortHash(n.node_id, 10, 6)}</td>
+                  <td className="mono" title={n.node_id}>
+                    {shortHash(n.node_id, 10, 6)}
+                  </td>
                   <td>
                     <span className={`pill pill-${n.is_archive ? 'ok' : 'info'}`}>
                       {n.is_archive ? 'ARCHIVE DA' : 'HOT VALIDATOR'}
                     </span>
                     {n.leave_deferred && <span className="pill pill-warn ml-xs">LEAVE DEFERRED</span>}
                   </td>
+                  <td>
+                    {n.connected ? (
+                      <span className="pill pill-ok">ONLINE</span>
+                    ) : n.last_seen_unix_ms && n.last_seen_unix_ms !== '0' ? (
+                      <span className="pill pill-neutral">DIR SEEN</span>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td className="mono">
+                    {n.software_version ? (
+                      <span className="pill pill-info">v{n.software_version}</span>
+                    ) : (
+                      <span className="muted">—</span>
+                    )}
+                  </td>
+                  <td className="mono muted">{formatUnixMs(n.last_seen_unix_ms)}</td>
                   <td className="mono">{n.sealed_sectors}</td>
                   <td className="mono">#{n.lease_until_block}</td>
                   <td className="mono muted">{n.kernel_stack}</td>
@@ -322,6 +375,66 @@ export function RosterPage({
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Observed Network Peers ({peers.length})</h2>
+          {versionEntries.length > 0 && (
+            <div>
+              {versionEntries.map(([ver, cnt]) => (
+                <span key={ver} className="pill pill-info ml-xs mono">
+                  v{ver}: {cnt}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Node ID</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Signed Version</th>
+                <th>Last Seen</th>
+              </tr>
+            </thead>
+            <tbody>
+              {peers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="muted">
+                    No peer directory telemetry reported by upstream node yet.
+                  </td>
+                </tr>
+              ) : (
+                peers.map((p) => {
+                  const badge = roleBadge(p.role);
+                  return (
+                    <tr key={p.node_id}>
+                      <td className="mono" title={p.node_id}>
+                        {shortHash(p.node_id, 10, 6)}
+                      </td>
+                      <td>
+                        <span className={`pill pill-${badge.tone}`}>{badge.label}</span>
+                      </td>
+                      <td>
+                        <span className={`pill pill-${p.connected ? 'ok' : 'neutral'}`}>
+                          {p.connected ? 'CONNECTED' : 'SEEN'}
+                        </span>
+                      </td>
+                      <td className="mono">
+                        {p.software_version ? `v${p.software_version}` : '—'}
+                      </td>
+                      <td className="mono muted">{formatUnixMs(p.last_seen_unix_ms)}</td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>

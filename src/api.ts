@@ -6,6 +6,7 @@ import type {
   FeePoint,
   GoalDetailResponse,
   GoalRow,
+  PeersResponse,
   RosterNode,
   SearchResponse,
   SourceResponse,
@@ -176,6 +177,12 @@ export const explorerApi = {
     apiFetch<{ roster: RosterNode[] }>(
       host,
       `/api/v1/roster?archive_only=${archiveOnly ? 'true' : 'false'}`,
+    ),
+
+  listPeers: (host: string, rosterOnly = false) =>
+    apiFetch<PeersResponse>(
+      host,
+      `/api/v1/peers?roster_only=${rosterOnly ? 'true' : 'false'}`,
     ),
 
   getAccount: (host: string, wallet: string) =>
