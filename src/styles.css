@@ -262,6 +262,22 @@ body {
   flex-wrap: wrap;
 }
 
+.pager-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(36, 48, 71, 0.7);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
 .table-wrap {
   overflow-x: auto;
 }

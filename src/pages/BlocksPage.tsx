@@ -35,7 +35,9 @@ export function BlocksListPage({
     };
   }, [apiHost, beforeHeight, refreshTick]);
 
+  const newest = blocks.length > 0 ? blocks[0].height : undefined;
   const oldest = blocks.length > 0 ? blocks[blocks.length - 1].height : undefined;
+  const hasOlder = Boolean(oldest && Number(oldest) > 1);
 
   return (
     <div className="page">
@@ -85,6 +87,31 @@ export function BlocksListPage({
               ))}
             </tbody>
           </table>
+        </div>
+        <div className="pager-bar">
+          <div className="muted small mono">
+            {newest && oldest
+              ? `${t('pagerShowing')} #${newest} – #${oldest} (25/${t('pagerPerPage')})`
+              : `${t('pagerShowing')} 0 (25/${t('pagerPerPage')})`}
+          </div>
+          <div className="row-actions">
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!beforeHeight}
+              onClick={() => setBeforeHeight(undefined)}
+            >
+              {t('latestBtn')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={!hasOlder}
+              onClick={() => oldest && setBeforeHeight(oldest)}
+            >
+              {t('olderBtn')}
+            </button>
+          </div>
         </div>
       </div>
     </div>

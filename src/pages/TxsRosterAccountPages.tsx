@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { explorerApi, formatQed, shortHash, verdictInfo } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { PagerBar } from '../components/PagerBar';
 import { useI18n } from '../i18n';
 import type {
   AccountResponse,
@@ -19,6 +20,8 @@ function formatUnixMs(msStr?: string | null): string {
   return new Date(n).toLocaleString();
 }
 
+const TXS_PAGE_SIZE = 25;
+
 export function TxsListPage({
   apiHost,
   refreshTick,
@@ -30,16 +33,28 @@ export function TxsListPage({
 }) {
   const { t } = useI18n();
   const [txs, setTxs] = useState<TxRow[]>([]);
+  const [hasNext, setHasNext] = useState(false);
   const [kind, setKind] = useState<string>('');
+  const [page, setPage] = useState(0);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(0);
+  }, [apiHost, kind]);
 
   useEffect(() => {
     let cancelled = false;
     explorerApi
-      .listTxs(apiHost, { limit: 40, kind: kind ? Number(kind) : undefined })
+      .listTxs(apiHost, {
+        limit: TXS_PAGE_SIZE + 1,
+        offset: page * TXS_PAGE_SIZE,
+        kind: kind ? Number(kind) : undefined,
+      })
       .then((res) => {
         if (!cancelled) {
-          setTxs(res.data.txs);
+          const rows = res.data.txs;
+          setHasNext(rows.length > TXS_PAGE_SIZE);
+          setTxs(rows.slice(0, TXS_PAGE_SIZE));
           setErr(null);
         }
       })
@@ -49,7 +64,7 @@ export function TxsListPage({
     return () => {
       cancelled = true;
     };
-  }, [apiHost, kind, refreshTick]);
+  }, [apiHost, kind, page, refreshTick]);
 
   return (
     <div className="page">
@@ -85,23 +100,38 @@ export function TxsListPage({
               </tr>
             </thead>
             <tbody>
-              {txs.map((tx) => {
-                const v = verdictInfo(tx.verdict_kind);
-                return (
-                  <tr key={tx.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
-                    <td className="mono accent">{shortHash(tx.tx_cid, 10, 6)}</td>
-                    <td className="mono">#{tx.block_height}</td>
-                    <td className="mono">{tx.tx_kind_name}</td>
-                    <td className="mono">{shortHash(tx.sender, 8, 6)}</td>
-                    <td><span className={`pill pill-${v.tone}`}>{v.label}</span></td>
-                    <td className="mono">{tx.billed_cu ?? '—'}</td>
-                    <td className="mono">{tx.module_name || tx.goal_id || '—'}</td>
-                  </tr>
-                );
-              })}
+              {txs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="muted">{t('noTxsYet')}</td>
+                </tr>
+              ) : (
+                txs.map((tx) => {
+                  const v = verdictInfo(tx.verdict_kind);
+                  return (
+                    <tr key={tx.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
+                      <td className="mono accent">{shortHash(tx.tx_cid, 10, 6)}</td>
+                      <td className="mono">#{tx.block_height}</td>
+                      <td className="mono">{tx.tx_kind_name}</td>
+                      <td className="mono">{shortHash(tx.sender, 8, 6)}</td>
+                      <td><span className={`pill pill-${v.tone}`}>{v.label}</span></td>
+                      <td className="mono">{tx.billed_cu ?? '—'}</td>
+                      <td className="mono">{tx.module_name || tx.goal_id || '—'}</td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
+        <PagerBar
+          page={page}
+          pageSize={TXS_PAGE_SIZE}
+          itemCount={txs.length}
+          hasNext={hasNext}
+          onFirst={() => setPage(0)}
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       </div>
     </div>
   );

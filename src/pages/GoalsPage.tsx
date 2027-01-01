@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { explorerApi, formatQed, shortHash } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { PagerBar } from '../components/PagerBar';
 import { useI18n } from '../i18n';
 import type { GoalDetailResponse, GoalRow } from '../types';
+
+const GOALS_PAGE_SIZE = 25;
 
 export function GoalsListPage({
   apiHost,
@@ -17,16 +20,30 @@ export function GoalsListPage({
   const [statusFilter, setStatusFilter] = useState('open');
   const [sort, setSort] = useState('bounty');
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
   const [goals, setGoals] = useState<GoalRow[]>([]);
+  const [hasNext, setHasNext] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(0);
+  }, [apiHost, statusFilter, sort, q]);
 
   useEffect(() => {
     let cancelled = false;
     explorerApi
-      .listGoals(apiHost, { status: statusFilter, sort, q, limit: 50 })
+      .listGoals(apiHost, {
+        status: statusFilter,
+        sort,
+        q,
+        limit: GOALS_PAGE_SIZE + 1,
+        offset: page * GOALS_PAGE_SIZE,
+      })
       .then((res) => {
         if (!cancelled) {
-          setGoals(res.data.goals);
+          const rows = res.data.goals;
+          setHasNext(rows.length > GOALS_PAGE_SIZE);
+          setGoals(rows.slice(0, GOALS_PAGE_SIZE));
           setErr(null);
         }
       })
@@ -36,7 +53,7 @@ export function GoalsListPage({
     return () => {
       cancelled = true;
     };
-  }, [apiHost, statusFilter, sort, q, refreshTick]);
+  }, [apiHost, statusFilter, sort, q, page, refreshTick]);
 
   return (
     <div className="page">
@@ -103,6 +120,15 @@ export function GoalsListPage({
             </tbody>
           </table>
         </div>
+        <PagerBar
+          page={page}
+          pageSize={GOALS_PAGE_SIZE}
+          itemCount={goals.length}
+          hasNext={hasNext}
+          onFirst={() => setPage(0)}
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       </div>
     </div>
   );

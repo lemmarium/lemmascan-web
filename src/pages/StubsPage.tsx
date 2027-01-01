@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { explorerApi, shortHash, STANDARD_LEAN_AXIOMS } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { PagerBar } from '../components/PagerBar';
 import { useI18n } from '../i18n';
 import type { SourceResponse, StubDetailResponse, StubRow } from '../types';
+
+const STUBS_PAGE_SIZE = 25;
 
 export function StubsListPage({
   apiHost,
@@ -16,16 +19,29 @@ export function StubsListPage({
   const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState('active');
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(0);
   const [stubs, setStubs] = useState<StubRow[]>([]);
+  const [hasNext, setHasNext] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPage(0);
+  }, [apiHost, statusFilter, q]);
 
   useEffect(() => {
     let cancelled = false;
     explorerApi
-      .listStubs(apiHost, { status: statusFilter, q, limit: 50 })
+      .listStubs(apiHost, {
+        status: statusFilter,
+        q,
+        limit: STUBS_PAGE_SIZE + 1,
+        offset: page * STUBS_PAGE_SIZE,
+      })
       .then((res) => {
         if (!cancelled) {
-          setStubs(res.data.stubs);
+          const rows = res.data.stubs;
+          setHasNext(rows.length > STUBS_PAGE_SIZE);
+          setStubs(rows.slice(0, STUBS_PAGE_SIZE));
           setErr(null);
         }
       })
@@ -35,7 +51,7 @@ export function StubsListPage({
     return () => {
       cancelled = true;
     };
-  }, [apiHost, statusFilter, q, refreshTick]);
+  }, [apiHost, statusFilter, q, page, refreshTick]);
 
   return (
     <div className="page">
@@ -101,6 +117,15 @@ export function StubsListPage({
             </tbody>
           </table>
         </div>
+        <PagerBar
+          page={page}
+          pageSize={STUBS_PAGE_SIZE}
+          itemCount={stubs.length}
+          hasNext={hasNext}
+          onFirst={() => setPage(0)}
+          onPrev={() => setPage((p) => Math.max(0, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       </div>
     </div>
   );
