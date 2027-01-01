@@ -269,7 +269,7 @@ export function GoalDetailPage({
         </div>
       )}
 
-      {g && Object.keys(g.deps_lock).length > 0 && (
+      {g?.deps_lock && Object.keys(g.deps_lock).length > 0 && (
         <div className="panel">
           <div className="panel-head"><h2>{t('lockedDependencies')}</h2></div>
           <div className="table-wrap">

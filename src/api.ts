@@ -130,13 +130,17 @@ export const explorerApi = {
   getBlock: (host: string, height: string) =>
     apiFetch<BlockDetail>(host, `/api/v1/blocks/${encodeURIComponent(height)}`),
 
-  listTxs: (host: string, opts: { limit?: number; offset?: number; kind?: number; sender?: string } = {}) => {
+  listTxs: (
+    host: string,
+    opts: { limit?: number; offset?: number; kind?: number; sender?: string; include_summary?: boolean } = {},
+  ) => {
     const qs = new URLSearchParams({
       limit: String(opts.limit ?? 25),
       offset: String(opts.offset ?? 0),
     });
     if (opts.kind !== undefined) qs.set('kind', String(opts.kind));
     if (opts.sender) qs.set('sender', opts.sender);
+    if (opts.include_summary) qs.set('include_summary', 'true');
     return apiFetch<{ txs: TxRow[]; limit: number; offset: number }>(host, `/api/v1/txs?${qs}`);
   },
 
@@ -145,7 +149,14 @@ export const explorerApi = {
 
   listGoals: (
     host: string,
-    opts: { status?: string; sort?: string; q?: string; limit?: number; offset?: number } = {},
+    opts: {
+      status?: string;
+      sort?: string;
+      q?: string;
+      limit?: number;
+      offset?: number;
+      include_statement?: boolean;
+    } = {},
   ) => {
     const qs = new URLSearchParams({
       status: opts.status ?? 'open',
@@ -154,6 +165,7 @@ export const explorerApi = {
       offset: String(opts.offset ?? 0),
     });
     if (opts.q) qs.set('q', opts.q);
+    if (opts.include_statement) qs.set('include_statement', 'true');
     return apiFetch<{ goals: GoalRow[] }>(host, `/api/v1/goals?${qs}`);
   },
 
@@ -167,7 +179,7 @@ export const explorerApi = {
 
   listStubs: (
     host: string,
-    opts: { status?: string; q?: string; limit?: number; offset?: number } = {},
+    opts: { status?: string; q?: string; limit?: number; offset?: number; include_stub?: boolean } = {},
   ) => {
     const qs = new URLSearchParams({
       status: opts.status ?? 'active',
@@ -175,6 +187,7 @@ export const explorerApi = {
       offset: String(opts.offset ?? 0),
     });
     if (opts.q) qs.set('q', opts.q);
+    if (opts.include_stub) qs.set('include_stub', 'true');
     return apiFetch<{ stubs: StubRow[] }>(host, `/api/v1/stubs?${qs}`);
   },
 

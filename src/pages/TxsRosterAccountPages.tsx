@@ -150,12 +150,15 @@ export function TxDetailPage({
   const [data, setData] = useState<TxDetailResponse | null>(null);
   const [source, setSource] = useState<SourceResponse | null>(null);
   const [srcErr, setSrcErr] = useState<string | null>(null);
+  const [showRawJson, setShowRawJson] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    setData(null);
     setSource(null);
     setSrcErr(null);
+    setShowRawJson(false);
     explorerApi
       .getTx(apiHost, txCid)
       .then((res) => {
@@ -271,9 +274,13 @@ export function TxDetailPage({
           />
         )}
 
-        <details className="raw-json">
+        <details
+          className="raw-json"
+          open={showRawJson}
+          onToggle={(e) => setShowRawJson(e.currentTarget.open)}
+        >
           <summary>{t('rawJsonSummary')}</summary>
-          <pre className="mono small">{JSON.stringify(data, null, 2)}</pre>
+          {showRawJson && <pre className="mono small">{JSON.stringify(data, null, 2)}</pre>}
         </details>
       </div>
     </div>

@@ -77,7 +77,7 @@ export interface TxRow {
   billed_cu: number | null;
   module_name: string | null;
   goal_id: string | null;
-  summary: Record<string, unknown>;
+  summary?: Record<string, unknown>;
 }
 
 export interface TxDetailResponse {
@@ -103,8 +103,8 @@ export interface GoalRow {
   escrow_lemma: string;
   closed_by_tx_opt: string | null;
   winning_route_opt: string | null;
-  deps_lock: Record<string, string>;
-  statement_utf8: string | null;
+  deps_lock?: Record<string, string>;
+  statement_utf8?: string | null;
   updated_height: string;
   subgoals?: SubgoalSummary[];
 }
@@ -125,9 +125,9 @@ export interface StubRow {
   sender: string;
   cu_declared: number;
   module_name: string | null;
-  exported_decls: Array<{ name?: string; kind?: string } | string>;
+  exported_decls?: Array<{ name?: string; kind?: string } | string>;
   transitive_axioms: string[];
-  stub_lean_utf8: string | null;
+  stub_lean_utf8?: string | null;
   orig_revoked: boolean;
   updated_height: string;
 }
