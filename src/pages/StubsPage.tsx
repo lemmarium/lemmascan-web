@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { explorerApi, shortHash, STANDARD_LEAN_AXIOMS } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { useI18n } from '../i18n';
 import type { SourceResponse, StubDetailResponse, StubRow } from '../types';
 
 export function StubsListPage({
@@ -12,6 +13,7 @@ export function StubsListPage({
   refreshTick: number;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState('active');
   const [q, setQ] = useState('');
   const [stubs, setStubs] = useState<StubRow[]>([]);
@@ -39,19 +41,19 @@ export function StubsListPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Verified Proof Library (Active Stubs)</h2>
+          <h2>{t('stubsTitle')}</h2>
           <div className="row-actions">
             <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="active">Active (Confirmed / Healed)</option>
-              <option value="tainted">Tainted</option>
-              <option value="revoked">Revoked</option>
-              <option value="all">All</option>
+              <option value="active">{t('filterActiveStubs')}</option>
+              <option value="tainted">{t('filterTainted')}</option>
+              <option value="revoked">{t('filterRevoked')}</option>
+              <option value="all">{t('filterAll')}</option>
             </select>
             <input
               className="input"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search module, theorem, tx CID…"
+              placeholder={t('searchStubPlaceholder')}
             />
           </div>
         </div>
@@ -60,18 +62,18 @@ export function StubsListPage({
           <table>
             <thead>
               <tr>
-                <th>Module / Orig CID</th>
-                <th>Status</th>
-                <th>Foundation</th>
-                <th>CU</th>
-                <th>Sender</th>
-                <th>Updated</th>
+                <th>{t('colModuleOrigCid')}</th>
+                <th>{t('colStatus')}</th>
+                <th>{t('colFoundation')}</th>
+                <th>{t('colCu')}</th>
+                <th>{t('colSender')}</th>
+                <th>{t('colUpdated')}</th>
               </tr>
             </thead>
             <tbody>
               {stubs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="muted">No stubs indexed yet.</td>
+                  <td colSpan={6} className="muted">{t('noStubsYet')}</td>
                 </tr>
               ) : (
                 stubs.map((s) => (
@@ -113,6 +115,7 @@ export function StubDetailPage({
   stubKey: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [data, setData] = useState<StubDetailResponse | null>(null);
   const [source, setSource] = useState<SourceResponse | null>(null);
   const [loadingSrc, setLoadingSrc] = useState(false);
@@ -153,7 +156,7 @@ export function StubDetailPage({
   };
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!data) return <div className="page"><div className="muted">Loading stub {stubKey}…</div></div>;
+  if (!data) return <div className="page"><div className="muted">{t('loadingStub')} {stubKey}…</div></div>;
 
   const s = data.indexed;
   const liveLean =
@@ -167,7 +170,7 @@ export function StubDetailPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Stub: <span className="mono">{s?.module_name || shortHash(data.key, 12, 8)}</span></h2>
+          <h2>{t('stubPrefix')} <span className="mono">{s?.module_name || shortHash(data.key, 12, 8)}</span></h2>
           {s && (
             <span className={`pill pill-${s.status === 1 || s.status === 4 ? 'ok' : 'warn'}`}>
               {s.status_name}
@@ -177,30 +180,30 @@ export function StubDetailPage({
 
         {s && (
           <dl className="kv-grid">
-            <dt>Original Tx CID</dt>
+            <dt>{t('origTxCid')}</dt>
             <dd>
               <button type="button" className="link-btn mono break-all" onClick={() => onNavigate(`/tx/${s.orig_tx_cid}`)}>
                 {s.orig_tx_cid}
               </button>
             </dd>
-            <dt>Active Proof CID</dt>
+            <dt>{t('activeProofCid')}</dt>
             <dd>
               <button type="button" className="link-btn mono break-all" onClick={() => onNavigate(`/tx/${s.active_tx_cid}`)}>
                 {s.active_tx_cid}
               </button>
             </dd>
-            <dt>Author Wallet</dt>
+            <dt>{t('authorWallet')}</dt>
             <dd>
               <button type="button" className="link-btn mono break-all" onClick={() => onNavigate(`/account/${s.sender}`)}>
                 {s.sender}
               </button>
             </dd>
-            <dt>Foundation / CU</dt>
-            <dd className="mono">{s.foundation} · {s.cu_declared} CU declared</dd>
-            <dt>Transitive Axioms</dt>
+            <dt>{t('foundationCu')}</dt>
+            <dd className="mono">{s.foundation} · {s.cu_declared} {t('cuDeclared')}</dd>
+            <dt>{t('transitiveAxioms')}</dt>
             <dd className="pill-row">
               {s.transitive_axioms.length === 0 ? (
-                <span className="pill pill-ok">No extra axioms recorded</span>
+                <span className="pill pill-ok">{t('noExtraAxioms')}</span>
               ) : (
                 s.transitive_axioms.map((ax) => (
                   <span
@@ -216,7 +219,7 @@ export function StubDetailPage({
         )}
 
         {stubLean && (
-          <LeanCode code={stubLean} title="On-Chain Verified Interface (Stub.lean)" meta={s?.foundation} />
+          <LeanCode code={stubLean} title={t('verifiedInterfaceTitle')} meta={s?.foundation} />
         )}
 
         <div className="source-actions">
@@ -226,11 +229,9 @@ export function StubDetailPage({
             disabled={loadingSrc}
             onClick={() => handleLoadSource(activeCid)}
           >
-            {loadingSrc ? 'Fetching from Archive DA…' : 'Load Full Lean Proof Source (Archive DA)'}
+            {loadingSrc ? t('fetchingArchiveDa') : t('loadFullSource')}
           </button>
-          <span className="muted small">
-            Served via Sidecar immutable LRU cache (verified against chunk_root)
-          </span>
+          <span className="muted small">{t('servedViaLruHint')}</span>
         </div>
 
         {srcErr && <div className="alert alert-err">{srcErr}</div>}
@@ -238,13 +239,13 @@ export function StubDetailPage({
         {source && (
           source.evicted ? (
             <div className="alert alert-warn">
-              Source blob is marked evicted on this upstream node (raw_bytes={source.raw_bytes}, chunk_root={source.chunk_root}).
+              {t('sourceEvictedPrefix')} (raw_bytes={source.raw_bytes}, chunk_root={source.chunk_root}).
             </div>
           ) : source.source_utf8 ? (
             <LeanCode
               code={source.source_utf8}
-              title={`Full Proof Source (blob #${source.blob_index})`}
-              meta={`${source.raw_bytes.toLocaleString()} B · ${source.cache_hit ? 'LRU CACHE HIT' : 'ARCHIVE DA FETCH'} · sha256=${shortHash(source.sha256, 12, 8)}`}
+              title={`${t('fullProofSourceTitle')} (blob #${source.blob_index})`}
+              meta={`${source.raw_bytes.toLocaleString()} B · ${source.cache_hit ? t('lruCacheHit') : t('archiveDaFetch')} · sha256=${shortHash(source.sha256, 12, 8)}`}
             />
           ) : null
         )}

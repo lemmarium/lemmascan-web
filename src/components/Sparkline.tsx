@@ -1,8 +1,11 @@
+import { useI18n } from '../i18n';
 import type { FeePoint } from '../types';
 
 export function Sparkline({ series }: { series: FeePoint[] }) {
+  const { t } = useI18n();
+
   if (!series.length) {
-    return <div className="empty-inline">Waiting for indexed blocks to plot fee & tx history…</div>;
+    return <div className="empty-inline">{t('sparkWaiting')}</div>;
   }
 
   const width = 560;
@@ -32,7 +35,7 @@ export function Sparkline({ series }: { series: FeePoint[] }) {
 
   return (
     <div className="spark-wrap">
-      <svg viewBox={`0 0 ${width} ${height}`} className="spark-svg" role="img" aria-label="Base rate and tx throughput chart">
+      <svg viewBox={`0 0 ${width} ${height}`} className="spark-svg" role="img" aria-label={t('sparkAria')}>
         {txs.map((count, i) => {
           const x = padX + i * stepX - barW / 2;
           const bh = (count / maxTx) * (height - padY * 2) * 0.65;
@@ -47,7 +50,7 @@ export function Sparkline({ series }: { series: FeePoint[] }) {
               rx={2}
               className="spark-bar"
             >
-              <title>{`Block #${series[i].height}: ${count} txs, base_rate=${series[i].base_rate_lemma} lemma`}</title>
+              <title>{`#${series[i].height}: ${count} txs, base_rate=${series[i].base_rate_lemma} lemma`}</title>
             </rect>
           );
         })}
@@ -55,10 +58,10 @@ export function Sparkline({ series }: { series: FeePoint[] }) {
       </svg>
       <div className="spark-legend">
         <span>
-          <i className="dot dot-rate" /> Base Rate ({minRate.toLocaleString()} – {maxRate.toLocaleString()} lemma/CU)
+          <i className="dot dot-rate" /> {t('sparkBaseRate')} ({minRate.toLocaleString()} – {maxRate.toLocaleString()} lemma/CU)
         </span>
         <span>
-          <i className="dot dot-tx" /> Block Txs (peak {maxTx})
+          <i className="dot dot-tx" /> {t('sparkBlockTxs')} ({t('sparkPeak')} {maxTx})
         </span>
         <span className="muted">
           #{series[0].height} → #{series[series.length - 1].height}

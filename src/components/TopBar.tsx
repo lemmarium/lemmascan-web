@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
-import { API_PRESETS } from '../api';
+import { useEffect, useState, type FormEvent } from 'react';
+import { API_PRESETS, type ApiPresetKind } from '../api';
+import { useI18n } from '../i18n';
 import type { StatusResponse } from '../types';
 
 export function TopBar({
@@ -23,8 +24,13 @@ export function TopBar({
   currentRoute: string;
   onNavigate: (hashPath: string) => void;
 }) {
+  const { lang, toggleLang, t } = useI18n();
   const [hostInput, setHostInput] = useState(apiHost);
   const [searchInput, setSearchInput] = useState('');
+
+  useEffect(() => {
+    setHostInput(apiHost);
+  }, [apiHost]);
 
   const handleHostSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -38,6 +44,17 @@ export function TopBar({
     onNavigate(`/search?q=${encodeURIComponent(q)}`);
   };
 
+  const presetLabel = (kind: ApiPresetKind): string => {
+    switch (kind) {
+      case 'default':
+        return t('presetDefault');
+      case 'devnet':
+        return t('presetDevnet');
+      case 'local':
+        return t('presetLocal');
+    }
+  };
+
   const net = (status?.network ?? 'offline').toUpperCase();
   const netTone =
     status && status.upstream_reachable && !status.chain_halted
@@ -47,13 +64,13 @@ export function TopBar({
       : 'err';
 
   const navItems = [
-    { path: '/', label: 'Overview' },
-    { path: '/blocks', label: 'Blocks' },
-    { path: '/goals', label: 'Goals' },
-    { path: '/stubs', label: 'Proofs & Stubs' },
-    { path: '/txs', label: 'Txs' },
-    { path: '/roster', label: 'Validators / DA' },
-    ...(status?.faucet_enabled ? [{ path: '/faucet', label: 'Devnet Faucet' }] : []),
+    { path: '/', label: t('navOverview') },
+    { path: '/blocks', label: t('navBlocks') },
+    { path: '/goals', label: t('navGoals') },
+    { path: '/stubs', label: t('navStubs') },
+    { path: '/txs', label: t('navTxs') },
+    { path: '/roster', label: t('navRoster') },
+    ...(status?.faucet_enabled ? [{ path: '/faucet', label: t('navFaucet') }] : []),
   ];
 
   return (
@@ -67,29 +84,29 @@ export function TopBar({
 
         <form className="host-form" onSubmit={handleHostSubmit}>
           <label className="host-label" htmlFor="api-host-input">
-            Explorer API
+            {t('apiLabel')}
           </label>
           <input
             id="api-host-input"
             className="input input-mono host-input"
             value={hostInput}
             onChange={(e) => setHostInput(e.target.value)}
-            placeholder="https://api.devnet.lemmascan.org or http://127.0.0.1:8080"
+            placeholder={t('apiPlaceholder')}
           />
           <button type="submit" className="btn btn-primary btn-sm">
-            Connect
+            {t('connect')}
           </button>
           {API_PRESETS.map((p) => (
             <button
               key={p.url}
               type="button"
-              className="btn btn-sm btn-ghost"
+              className={`btn btn-sm ${apiHost === p.url ? 'btn-active' : 'btn-ghost'}`}
               onClick={() => {
                 setHostInput(p.url);
                 onChangeApiHost(p.url);
               }}
             >
-              {p.label}
+              {presetLabel(p.kind)}
             </button>
           ))}
         </form>
@@ -99,20 +116,32 @@ export function TopBar({
             <>
               <span className="mono">#{status.synced_height}</span>
               {Number(status.lag_blocks) > 0 && (
-                <span className="pill pill-warn">lag {status.lag_blocks}</span>
+                <span className="pill pill-warn">
+                  {t('lag')} {status.lag_blocks}
+                </span>
               )}
               {rttMs !== null && <span className="muted mono">{rttMs}ms</span>}
             </>
           ) : (
-            <span className="pill pill-err">{connError ? 'Disconnected' : 'Connecting…'}</span>
+            <span className="pill pill-err">
+              {connError ? t('disconnected') : t('connecting')}
+            </span>
           )}
           <button
             type="button"
             className={`btn btn-sm ${autoRefresh ? 'btn-active' : 'btn-ghost'}`}
             onClick={onToggleAutoRefresh}
-            title="Auto-refresh every 5 seconds"
+            title={t('autoRefreshTitle')}
           >
-            {autoRefresh ? 'Live ●' : 'Paused'}
+            {autoRefresh ? t('live') : t('paused')}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={toggleLang}
+            title={t('switchLangTitle')}
+          >
+            {lang === 'zh' ? 'EN' : '中文'}
           </button>
         </div>
       </div>
@@ -142,10 +171,10 @@ export function TopBar({
             className="input search-input"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search height, tx CID, goal ID, Lean module, wallet…"
+            placeholder={t('searchPlaceholder')}
           />
           <button type="submit" className="btn btn-sm">
-            Search
+            {t('searchBtn')}
           </button>
         </form>
       </div>

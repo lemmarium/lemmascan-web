@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { explorerApi, loadInitialApiHost, saveApiHost } from './api';
 import { TopBar } from './components/TopBar';
+import { useI18n } from './i18n';
 import { BlockDetailPage, BlocksListPage } from './pages/BlocksPage';
 import { GoalDetailPage, GoalsListPage } from './pages/GoalsPage';
 import { OverviewPage } from './pages/OverviewPage';
@@ -21,6 +22,7 @@ function readHashRoute(): string {
 }
 
 export function App() {
+  const { t } = useI18n();
   const [apiHost, setApiHost] = useState<string>(() => loadInitialApiHost());
   const [route, setRoute] = useState<string>(() => readHashRoute());
   const [status, setStatus] = useState<StatusResponse | null>(null);
@@ -138,10 +140,12 @@ export function App() {
     return (
       <div className="page">
         <div className="panel">
-          <h2>Not Found</h2>
-          <p className="muted">Unknown route: <code className="mono">{pathname}</code></p>
+          <h2>{t('notFoundTitle')}</h2>
+          <p className="muted">
+            {t('unknownRoute')} <code className="mono">{pathname}</code>
+          </p>
           <button type="button" className="btn btn-primary" onClick={() => navigate('/')}>
-            Back to Overview
+            {t('backOverview')}
           </button>
         </div>
       </div>
@@ -165,18 +169,20 @@ export function App() {
       <main className="main-container">
         {connError && (
           <div className="alert alert-err">
-            Cannot reach Explorer API at <code className="mono">{apiHost}</code>: {connError}. Enter a
-            running <code className="mono">lemmascan</code> API host above (or pass{' '}
-            <code className="mono">?api=https://...</code>).
+            {t('cannotReachPrefix')} <code className="mono">{apiHost}</code>: {connError}.{' '}
+            {t('cannotReachSuffix')}
           </div>
         )}
         {renderPage()}
       </main>
 
       <footer className="footer">
-        <span>LemmaScan · Decoupled Static Explorer for Lemmarium (Lean 4 Formal Proof Network)</span>
+        <span>{t('footerBrand')}</span>
         <span className="mono muted">
-          API: {apiHost} {status?.genesis_hash ? `· genesis ${status.genesis_hash.slice(0, 12)}…` : ''}
+          API: {apiHost}{' '}
+          {status?.genesis_hash
+            ? `· ${t('footerGenesis')} ${status.genesis_hash.slice(0, 12)}…`
+            : ''}
         </span>
       </footer>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { explorerApi, formatQed, shortHash } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { useI18n } from '../i18n';
 import type { GoalDetailResponse, GoalRow } from '../types';
 
 export function GoalsListPage({
@@ -12,6 +13,7 @@ export function GoalsListPage({
   refreshTick: number;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState('open');
   const [sort, setSort] = useState('bounty');
   const [q, setQ] = useState('');
@@ -40,23 +42,23 @@ export function GoalsListPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Formal Proof Bounties (Goals)</h2>
+          <h2>{t('goalsTitle')}</h2>
           <div className="row-actions">
             <select className="select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-              <option value="open">Open</option>
-              <option value="proved">Proved</option>
-              <option value="closed">All Closed</option>
-              <option value="all">All</option>
+              <option value="open">{t('filterOpen')}</option>
+              <option value="proved">{t('filterProved')}</option>
+              <option value="closed">{t('filterClosed')}</option>
+              <option value="all">{t('filterAll')}</option>
             </select>
             <select className="select" value={sort} onChange={(e) => setSort(e.target.value)}>
-              <option value="bounty">Highest Bounty</option>
-              <option value="newest">Newest Updated</option>
+              <option value="bounty">{t('sortBounty')}</option>
+              <option value="newest">{t('sortNewest')}</option>
             </select>
             <input
               className="input"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Filter goal ID or theorem…"
+              placeholder={t('filterGoalPlaceholder')}
             />
           </div>
         </div>
@@ -65,18 +67,18 @@ export function GoalsListPage({
           <table>
             <thead>
               <tr>
-                <th>Goal ID</th>
-                <th>Status</th>
-                <th>Bounty Escrow</th>
-                <th>Foundation</th>
-                <th>Parent</th>
-                <th>Updated</th>
+                <th>{t('colGoalId')}</th>
+                <th>{t('colStatus')}</th>
+                <th>{t('colBountyEscrow')}</th>
+                <th>{t('colFoundation')}</th>
+                <th>{t('colParent')}</th>
+                <th>{t('colUpdated')}</th>
               </tr>
             </thead>
             <tbody>
               {goals.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="muted">No goals matched your filter.</td>
+                  <td colSpan={6} className="muted">{t('noGoalsMatched')}</td>
                 </tr>
               ) : (
                 goals.map((g) => (
@@ -115,6 +117,7 @@ export function GoalDetailPage({
   goalId: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [data, setData] = useState<GoalDetailResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -137,7 +140,7 @@ export function GoalDetailPage({
   }, [apiHost, goalId]);
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!data) return <div className="page"><div className="muted">Loading goal {goalId}…</div></div>;
+  if (!data) return <div className="page"><div className="muted">{t('loadingGoal')} {goalId}…</div></div>;
 
   const g = data.indexed;
   const liveStmt =
@@ -148,7 +151,7 @@ export function GoalDetailPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Goal: <span className="mono">{data.goal_id}</span></h2>
+          <h2>{t('goalPrefix')} <span className="mono">{data.goal_id}</span></h2>
           {g && (
             <span className={`pill pill-${g.status === 4 ? 'ok' : 'info'}`}>
               {g.status_name} · {formatQed(g.escrow_lemma)}
@@ -157,15 +160,15 @@ export function GoalDetailPage({
         </div>
         {g && (
           <dl className="kv-grid">
-            <dt>Bounty Escrow</dt>
+            <dt>{t('colBountyEscrow')}</dt>
             <dd className="mono strong">{formatQed(g.escrow_lemma)} ({g.escrow_lemma} lemma)</dd>
-            <dt>Foundation</dt>
+            <dt>{t('colFoundation')}</dt>
             <dd className="mono">{g.foundation}</dd>
-            <dt>Statement CID</dt>
+            <dt>{t('statementCid')}</dt>
             <dd className="mono break-all">{g.statement_cid}</dd>
             {g.parent_id_opt && (
               <>
-                <dt>Parent Goal</dt>
+                <dt>{t('parentGoal')}</dt>
                 <dd>
                   <button
                     type="button"
@@ -179,7 +182,7 @@ export function GoalDetailPage({
             )}
             {g.closed_by_tx_opt && (
               <>
-                <dt>Closed By Proof</dt>
+                <dt>{t('closedByProof')}</dt>
                 <dd>
                   <button
                     type="button"
@@ -195,15 +198,15 @@ export function GoalDetailPage({
         )}
 
         {stmt ? (
-          <LeanCode code={stmt} title="Formal Goal Statement (Lean 4)" meta={g?.foundation} />
+          <LeanCode code={stmt} title={t('formalGoalStatement')} meta={g?.foundation} />
         ) : (
-          <div className="alert alert-warn">Statement UTF-8 not cached for this goal.</div>
+          <div className="alert alert-warn">{t('statementNotCached')}</div>
         )}
 
         <div className="cli-hint">
-          <div className="kpi-label">Local Researcher Quick Check</div>
+          <div className="kpi-label">{t('localQuickCheck')}</div>
           <pre className="mono">
-{`lemmarium-cli check --local --strict --file ./solution.lean --goal-id "${data.goal_id}" --target-decl <THEOREM_NAME> --rpc <NODE_RPC_URL>`}
+{`lemmarium-cli check --local --strict --file ./solution.lean --goal-id "${data.goal_id}" --target-decl <THEOREM_NAME>`}
           </pre>
         </div>
       </div>
@@ -211,15 +214,15 @@ export function GoalDetailPage({
       {g?.subgoals && g.subgoals.length > 0 && (
         <div className="panel">
           <div className="panel-head">
-            <h2>Decomposed Subgoals ({g.subgoals.length})</h2>
+            <h2>{t('decomposedSubgoals')} ({g.subgoals.length})</h2>
           </div>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>Subgoal ID</th>
-                  <th>Status</th>
-                  <th>Escrow</th>
+                  <th>{t('colSubgoalId')}</th>
+                  <th>{t('colStatus')}</th>
+                  <th>{t('colEscrow')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -242,11 +245,11 @@ export function GoalDetailPage({
 
       {g && Object.keys(g.deps_lock).length > 0 && (
         <div className="panel">
-          <div className="panel-head"><h2>Locked Dependencies</h2></div>
+          <div className="panel-head"><h2>{t('lockedDependencies')}</h2></div>
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Module</th><th>Pinned Tx CID</th></tr>
+                <tr><th>{t('colModule')}</th><th>{t('colPinnedTxCid')}</th></tr>
               </thead>
               <tbody>
                 {Object.entries(g.deps_lock).map(([mod, cid]) => (

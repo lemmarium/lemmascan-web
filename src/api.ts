@@ -18,20 +18,29 @@ import type {
 } from './types';
 
 const STORAGE_KEY = 'lemmascan_api_host';
+
+/** Built-in official 1-level subdomain LemmaScan API hosts (Cloudflare Free Universal SSL compatible). */
+export const OFFICIAL_DEVNET_SCAN_API = 'https://devnet-scan.lemmarium.org';
+export const OFFICIAL_TESTNET_SCAN_API = 'https://testnet-scan.lemmarium.org';
+export const OFFICIAL_MAINNET_SCAN_API = 'https://mainnet-scan.lemmarium.org';
+export const LOCAL_SCAN_API = 'http://127.0.0.1:8080';
+
 const CONFIGURED_DEFAULT_HOST = (
   import.meta.env.VITE_DEFAULT_API_HOST as string | undefined
 )?.trim();
-const DEFAULT_HOST =
-  CONFIGURED_DEFAULT_HOST ||
-  (import.meta.env.DEV
-    ? 'http://127.0.0.1:8080'
-    : typeof window !== 'undefined' && /^https?:$/i.test(window.location.protocol)
-      ? window.location.origin
-      : 'http://127.0.0.1:8080');
 
-export const API_PRESETS: Array<{ label: string; url: string }> = [
-  ...(CONFIGURED_DEFAULT_HOST ? [{ label: 'Default API', url: CONFIGURED_DEFAULT_HOST }] : []),
-  { label: 'Local LemmaScan API', url: 'http://127.0.0.1:8080' },
+const DEFAULT_HOST = CONFIGURED_DEFAULT_HOST || OFFICIAL_DEVNET_SCAN_API;
+
+export type ApiPresetKind = 'default' | 'devnet' | 'local';
+
+export const API_PRESETS: Array<{ kind: ApiPresetKind; url: string }> = [
+  ...(CONFIGURED_DEFAULT_HOST &&
+  CONFIGURED_DEFAULT_HOST !== OFFICIAL_DEVNET_SCAN_API &&
+  CONFIGURED_DEFAULT_HOST !== LOCAL_SCAN_API
+    ? [{ kind: 'default' as const, url: CONFIGURED_DEFAULT_HOST }]
+    : []),
+  { kind: 'devnet', url: OFFICIAL_DEVNET_SCAN_API },
+  { kind: 'local', url: LOCAL_SCAN_API },
 ];
 
 export function normalizeApiHost(raw: string): string {

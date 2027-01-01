@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '../i18n';
 
 const KEYWORDS = new Set([
   'module',
@@ -115,6 +116,7 @@ export function LeanCode({
   title?: string;
   meta?: string;
 }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   const lines = code.replace(/\r\n/g, '\n').split('\n');
 
@@ -136,7 +138,7 @@ export function LeanCode({
           {meta && <span className="code-meta">{meta}</span>}
         </div>
         <button type="button" className="btn btn-sm" onClick={handleCopy}>
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? t('copied') : t('copy')}
         </button>
       </div>
       <div className="code-body">

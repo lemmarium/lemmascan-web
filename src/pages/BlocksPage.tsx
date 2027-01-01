@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { explorerApi, formatQed, formatUnixTime, shortHash, verdictInfo } from '../api';
+import { useI18n } from '../i18n';
 import type { BlockDetail, BlockRow } from '../types';
 
 export function BlocksListPage({
@@ -11,6 +12,7 @@ export function BlocksListPage({
   refreshTick: number;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [blocks, setBlocks] = useState<BlockRow[]>([]);
   const [beforeHeight, setBeforeHeight] = useState<string | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
@@ -39,16 +41,16 @@ export function BlocksListPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Blocks</h2>
+          <h2>{t('blocksTitle')}</h2>
           <div className="row-actions">
             {beforeHeight && (
               <button type="button" className="btn btn-sm" onClick={() => setBeforeHeight(undefined)}>
-                Latest
+                {t('latestBtn')}
               </button>
             )}
             {oldest && Number(oldest) > 1 && (
               <button type="button" className="btn btn-sm" onClick={() => setBeforeHeight(oldest)}>
-                Older →
+                {t('olderBtn')}
               </button>
             )}
           </div>
@@ -58,13 +60,13 @@ export function BlocksListPage({
           <table>
             <thead>
               <tr>
-                <th>Height</th>
-                <th>Hash</th>
-                <th>Time</th>
-                <th>Proposer</th>
-                <th>Txs (L/C/D)</th>
-                <th>Base Rate</th>
-                <th>Signers</th>
+                <th>{t('colHeight')}</th>
+                <th>{t('colHash')}</th>
+                <th>{t('colTime')}</th>
+                <th>{t('colProposer')}</th>
+                <th>{t('colTxsSplit')}</th>
+                <th>{t('colBaseRate')}</th>
+                <th>{t('colSigners')}</th>
               </tr>
             </thead>
             <tbody>
@@ -98,6 +100,7 @@ export function BlockDetailPage({
   height: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [block, setBlock] = useState<BlockDetail | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -120,7 +123,7 @@ export function BlockDetailPage({
   }, [apiHost, height]);
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!block) return <div className="page"><div className="muted">Loading block #{height}…</div></div>;
+  if (!block) return <div className="page"><div className="muted">{t('loadingBlock')} #{height}…</div></div>;
 
   const hNum = Number(block.height);
 
@@ -128,7 +131,7 @@ export function BlockDetailPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Block #{block.height}</h2>
+          <h2>{t('blockTitle')} #{block.height}</h2>
           <div className="row-actions">
             {hNum > 1 && (
               <button type="button" className="btn btn-sm" onClick={() => onNavigate(`/blocks/${hNum - 1}`)}>
@@ -141,59 +144,62 @@ export function BlockDetailPage({
           </div>
         </div>
         <dl className="kv-grid">
-          <dt>Header Hash</dt>
+          <dt>{t('headerHash')}</dt>
           <dd className="mono break-all">{block.header_hash}</dd>
-          <dt>Prev Block Hash</dt>
+          <dt>{t('prevBlockHash')}</dt>
           <dd className="mono break-all">{block.prev_block_hash}</dd>
-          <dt>Timestamp</dt>
+          <dt>{t('timestamp')}</dt>
           <dd>{formatUnixTime(block.timestamp_utc)} ({block.timestamp_utc})</dd>
-          <dt>Proposer Node</dt>
+          <dt>{t('proposerNode')}</dt>
           <dd className="mono break-all">{block.proposer_id}</dd>
-          <dt>Round / Finality Signers</dt>
-          <dd className="mono">round {block.orig_round} · {block.finality_signers} precommits</dd>
-          <dt>Fee Rates</dt>
+          <dt>{t('roundSigners')}</dt>
           <dd className="mono">
-            base {Number(block.base_rate_lemma).toLocaleString()} lemma/CU · transfer {formatQed(block.transfer_fee_lemma, 6)}
+            {t('roundLabel')} {block.orig_round} · {block.finality_signers} {t('precommitsLabel')}
           </dd>
-          <dt>Total Supply</dt>
+          <dt>{t('feeRates')}</dt>
+          <dd className="mono">
+            {t('baseLabel')} {Number(block.base_rate_lemma).toLocaleString()} lemma/CU · {t('kpiTransfer')}{' '}
+            {formatQed(block.transfer_fee_lemma, 6)}
+          </dd>
+          <dt>{t('totalSupply')}</dt>
           <dd className="mono">{formatQed(block.total_supply_lemma)}</dd>
         </dl>
       </div>
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Transactions ({block.txs.length})</h2>
+          <h2>{t('txsHeading')} ({block.txs.length})</h2>
         </div>
         <div className="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>#</th>
-                <th>Tx CID</th>
-                <th>Kind</th>
-                <th>Sender</th>
-                <th>Verdict</th>
-                <th>CU</th>
-                <th>Module / Goal</th>
+                <th>{t('colTxCid')}</th>
+                <th>{t('colKind')}</th>
+                <th>{t('colSender')}</th>
+                <th>{t('colVerdict')}</th>
+                <th>{t('colCu')}</th>
+                <th>{t('colModuleGoal')}</th>
               </tr>
             </thead>
             <tbody>
               {block.txs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="muted">Empty block (consensus heartbeat / no transactions).</td>
+                  <td colSpan={7} className="muted">{t('emptyBlockMsg')}</td>
                 </tr>
               ) : (
-                block.txs.map((t) => {
-                  const v = verdictInfo(t.verdict_kind);
+                block.txs.map((tx) => {
+                  const v = verdictInfo(tx.verdict_kind);
                   return (
-                    <tr key={t.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${t.tx_cid}`)}>
-                      <td className="mono muted">{t.tx_index}</td>
-                      <td className="mono accent">{shortHash(t.tx_cid, 10, 6)}</td>
-                      <td className="mono">{t.tx_kind_name}</td>
-                      <td className="mono">{shortHash(t.sender, 8, 6)}</td>
+                    <tr key={tx.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
+                      <td className="mono muted">{tx.tx_index}</td>
+                      <td className="mono accent">{shortHash(tx.tx_cid, 10, 6)}</td>
+                      <td className="mono">{tx.tx_kind_name}</td>
+                      <td className="mono">{shortHash(tx.sender, 8, 6)}</td>
                       <td><span className={`pill pill-${v.tone}`}>{v.label}</span></td>
-                      <td className="mono">{t.billed_cu ?? '—'}</td>
-                      <td className="mono">{t.module_name || t.goal_id || '—'}</td>
+                      <td className="mono">{tx.billed_cu ?? '—'}</td>
+                      <td className="mono">{tx.module_name || tx.goal_id || '—'}</td>
                     </tr>
                   );
                 })

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { explorerApi, formatQed, shortHash, verdictInfo } from '../api';
 import { LeanCode } from '../components/LeanCode';
+import { useI18n, type MsgKey } from '../i18n';
 import type {
   AccountResponse,
   FaucetResponse,
@@ -19,14 +20,14 @@ function formatUnixMs(msStr?: string | null): string {
   return new Date(n).toLocaleString();
 }
 
-function roleBadge(role: string): { label: string; tone: string } {
+function roleBadge(role: string, t: (k: MsgKey) => string): { label: string; tone: string } {
   switch (role) {
     case 'archive':
-      return { label: 'ARCHIVE DA', tone: 'ok' };
+      return { label: t('roleArchive'), tone: 'ok' };
     case 'validator':
-      return { label: 'HOT VALIDATOR', tone: 'info' };
+      return { label: t('roleValidator'), tone: 'info' };
     default:
-      return { label: 'OBSERVER', tone: 'neutral' };
+      return { label: t('roleObserver'), tone: 'neutral' };
   }
 }
 
@@ -39,6 +40,7 @@ export function TxsListPage({
   refreshTick: number;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [txs, setTxs] = useState<TxRow[]>([]);
   const [kind, setKind] = useState<string>('');
   const [err, setErr] = useState<string | null>(null);
@@ -65,9 +67,9 @@ export function TxsListPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Transactions</h2>
+          <h2>{t('txsHeading')}</h2>
           <select className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
-            <option value="">All Kinds</option>
+            <option value="">{t('allKinds')}</option>
             <option value="1">0x01 ProofSubmit</option>
             <option value="2">0x02 ProofChallenge</option>
             <option value="3">0x03 ProofPatch</option>
@@ -85,27 +87,27 @@ export function TxsListPage({
           <table>
             <thead>
               <tr>
-                <th>Tx CID</th>
-                <th>Block</th>
-                <th>Kind</th>
-                <th>Sender</th>
-                <th>Verdict</th>
-                <th>CU</th>
-                <th>Module / Goal</th>
+                <th>{t('colTxCid')}</th>
+                <th>{t('colBlock')}</th>
+                <th>{t('colKind')}</th>
+                <th>{t('colSender')}</th>
+                <th>{t('colVerdict')}</th>
+                <th>{t('colCu')}</th>
+                <th>{t('colModuleGoal')}</th>
               </tr>
             </thead>
             <tbody>
-              {txs.map((t) => {
-                const v = verdictInfo(t.verdict_kind);
+              {txs.map((tx) => {
+                const v = verdictInfo(tx.verdict_kind);
                 return (
-                  <tr key={t.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${t.tx_cid}`)}>
-                    <td className="mono accent">{shortHash(t.tx_cid, 10, 6)}</td>
-                    <td className="mono">#{t.block_height}</td>
-                    <td className="mono">{t.tx_kind_name}</td>
-                    <td className="mono">{shortHash(t.sender, 8, 6)}</td>
+                  <tr key={tx.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
+                    <td className="mono accent">{shortHash(tx.tx_cid, 10, 6)}</td>
+                    <td className="mono">#{tx.block_height}</td>
+                    <td className="mono">{tx.tx_kind_name}</td>
+                    <td className="mono">{shortHash(tx.sender, 8, 6)}</td>
                     <td><span className={`pill pill-${v.tone}`}>{v.label}</span></td>
-                    <td className="mono">{t.billed_cu ?? '—'}</td>
-                    <td className="mono">{t.module_name || t.goal_id || '—'}</td>
+                    <td className="mono">{tx.billed_cu ?? '—'}</td>
+                    <td className="mono">{tx.module_name || tx.goal_id || '—'}</td>
                   </tr>
                 );
               })}
@@ -126,6 +128,7 @@ export function TxDetailPage({
   txCid: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [data, setData] = useState<TxDetailResponse | null>(null);
   const [source, setSource] = useState<SourceResponse | null>(null);
   const [srcErr, setSrcErr] = useState<string | null>(null);
@@ -152,7 +155,7 @@ export function TxDetailPage({
   }, [apiHost, txCid]);
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!data) return <div className="page"><div className="muted">Loading tx {txCid}…</div></div>;
+  if (!data) return <div className="page"><div className="muted">{t('loadingTx')} {txCid}…</div></div>;
 
   const idx = data.indexed;
   const v = verdictInfo(idx?.verdict_kind ?? null);
@@ -162,23 +165,23 @@ export function TxDetailPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Transaction</h2>
+          <h2>{t('transactionTitle')}</h2>
           <span className={`pill pill-${v.tone}`}>{v.label}</span>
         </div>
         <dl className="kv-grid">
-          <dt>Tx CID</dt>
+          <dt>{t('colTxCid')}</dt>
           <dd className="mono break-all">{data.tx_cid}</dd>
           {idx && (
             <>
-              <dt>Block</dt>
+              <dt>{t('colBlock')}</dt>
               <dd>
                 <button type="button" className="link-btn mono" onClick={() => onNavigate(`/blocks/${idx.block_height}`)}>
-                  #{idx.block_height} (index {idx.tx_index})
+                  #{idx.block_height} ({t('indexLabel')} {idx.tx_index})
                 </button>
               </dd>
-              <dt>Kind</dt>
+              <dt>{t('colKind')}</dt>
               <dd className="mono">{idx.tx_kind_name} (0x{idx.tx_kind.toString(16).padStart(2, '0')})</dd>
-              <dt>Sender</dt>
+              <dt>{t('colSender')}</dt>
               <dd>
                 <button type="button" className="link-btn mono break-all" onClick={() => onNavigate(`/account/${idx.sender}`)}>
                   {idx.sender}
@@ -186,13 +189,13 @@ export function TxDetailPage({
               </dd>
               {idx.billed_cu !== null && (
                 <>
-                  <dt>Billed Compute</dt>
+                  <dt>{t('billedCompute')}</dt>
                   <dd className="mono">{idx.billed_cu} CU</dd>
                 </>
               )}
               {idx.module_name && (
                 <>
-                  <dt>Module / Stub</dt>
+                  <dt>{t('moduleStub')}</dt>
                   <dd>
                     <button type="button" className="link-btn mono" onClick={() => onNavigate(`/stubs/${data.tx_cid}`)}>
                       {idx.module_name} →
@@ -202,7 +205,7 @@ export function TxDetailPage({
               )}
               {idx.goal_id && (
                 <>
-                  <dt>Goal</dt>
+                  <dt>{t('goalLabel')}</dt>
                   <dd>
                     <button
                       type="button"
@@ -220,7 +223,7 @@ export function TxDetailPage({
 
         {stderr && (
           <div className="alert alert-warn">
-            <strong>Lean Diagnostic Preview:</strong>
+            <strong>{t('leanDiagPreview')}</strong>
             <pre className="mono small">{stderr}</pre>
           </div>
         )}
@@ -237,7 +240,7 @@ export function TxDetailPage({
                 .catch((e: unknown) => setSrcErr(e instanceof Error ? e.message : String(e)));
             }}
           >
-            Fetch Attached Lean Source (blob #0)
+            {t('fetchAttachedSource')}
           </button>
         </div>
 
@@ -245,13 +248,13 @@ export function TxDetailPage({
         {source?.source_utf8 && (
           <LeanCode
             code={source.source_utf8}
-            title="Attached Source Blob #0"
-            meta={`${source.raw_bytes} B · ${source.cache_hit ? 'LRU HIT' : 'ARCHIVE FETCH'}`}
+            title={t('attachedSourceTitle')}
+            meta={`${source.raw_bytes} B · ${source.cache_hit ? t('lruHitShort') : t('archiveFetchShort')}`}
           />
         )}
 
         <details className="raw-json">
-          <summary>Raw Indexed & Live Payload JSON</summary>
+          <summary>{t('rawJsonSummary')}</summary>
           <pre className="mono small">{JSON.stringify(data, null, 2)}</pre>
         </details>
       </div>
@@ -268,6 +271,7 @@ export function RosterPage({
   refreshTick: number;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [archiveOnly, setArchiveOnly] = useState(false);
   const [nodes, setNodes] = useState<RosterNode[]>([]);
   const [peers, setPeers] = useState<NetworkPeer[]>([]);
@@ -306,14 +310,14 @@ export function RosterPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>On-Chain Validators & Archive DA Nodes ({nodes.length})</h2>
+          <h2>{t('rosterTitle')} ({nodes.length})</h2>
           <label className="checkbox-row">
             <input
               type="checkbox"
               checked={archiveOnly}
               onChange={(e) => setArchiveOnly(e.target.checked)}
             />
-            Archive DA nodes only
+            {t('archiveOnlyCheckbox')}
           </label>
         </div>
         {err && <div className="alert alert-err">{err}</div>}
@@ -321,15 +325,15 @@ export function RosterPage({
           <table>
             <thead>
               <tr>
-                <th>Node ID</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Version</th>
-                <th>Last Seen</th>
-                <th>Sealed Sectors (32 MiB)</th>
-                <th>Lease Until</th>
-                <th>Kernel Stack</th>
-                <th>Reward Wallet</th>
+                <th>{t('colNodeId')}</th>
+                <th>{t('colRole')}</th>
+                <th>{t('colStatus')}</th>
+                <th>{t('colVersion')}</th>
+                <th>{t('colLastSeen')}</th>
+                <th>{t('colSealedSectors')}</th>
+                <th>{t('colLeaseUntil')}</th>
+                <th>{t('colKernelStack')}</th>
+                <th>{t('colRewardWallet')}</th>
               </tr>
             </thead>
             <tbody>
@@ -340,15 +344,17 @@ export function RosterPage({
                   </td>
                   <td>
                     <span className={`pill pill-${n.is_archive ? 'ok' : 'info'}`}>
-                      {n.is_archive ? 'ARCHIVE DA' : 'HOT VALIDATOR'}
+                      {n.is_archive ? t('roleArchive') : t('roleValidator')}
                     </span>
-                    {n.leave_deferred && <span className="pill pill-warn ml-xs">LEAVE DEFERRED</span>}
+                    {n.leave_deferred && (
+                      <span className="pill pill-warn ml-xs">{t('leaveDeferred')}</span>
+                    )}
                   </td>
                   <td>
                     {n.connected ? (
-                      <span className="pill pill-ok">ONLINE</span>
+                      <span className="pill pill-ok">{t('statusOnline')}</span>
                     ) : n.last_seen_unix_ms && n.last_seen_unix_ms !== '0' ? (
-                      <span className="pill pill-neutral">DIR SEEN</span>
+                      <span className="pill pill-neutral">{t('statusDirSeen')}</span>
                     ) : (
                       <span className="muted">—</span>
                     )}
@@ -382,7 +388,7 @@ export function RosterPage({
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Observed Network Peers ({peers.length})</h2>
+          <h2>{t('observedPeersTitle')} ({peers.length})</h2>
           {versionEntries.length > 0 && (
             <div>
               {versionEntries.map(([ver, cnt]) => (
@@ -397,23 +403,23 @@ export function RosterPage({
           <table>
             <thead>
               <tr>
-                <th>Node ID</th>
-                <th>Role</th>
-                <th>Status</th>
-                <th>Signed Version</th>
-                <th>Last Seen</th>
+                <th>{t('colNodeId')}</th>
+                <th>{t('colRole')}</th>
+                <th>{t('colStatus')}</th>
+                <th>{t('colSignedVersion')}</th>
+                <th>{t('colLastSeen')}</th>
               </tr>
             </thead>
             <tbody>
               {peers.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="muted">
-                    No peer directory telemetry reported by upstream node yet.
+                    {t('noPeersYet')}
                   </td>
                 </tr>
               ) : (
                 peers.map((p) => {
-                  const badge = roleBadge(p.role);
+                  const badge = roleBadge(p.role, t);
                   return (
                     <tr key={p.node_id}>
                       <td className="mono" title={p.node_id}>
@@ -424,7 +430,7 @@ export function RosterPage({
                       </td>
                       <td>
                         <span className={`pill pill-${p.connected ? 'ok' : 'neutral'}`}>
-                          {p.connected ? 'CONNECTED' : 'SEEN'}
+                          {p.connected ? t('statusConnected') : t('statusSeen')}
                         </span>
                       </td>
                       <td className="mono">
@@ -452,6 +458,7 @@ export function AccountPage({
   wallet: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [data, setData] = useState<AccountResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -474,42 +481,51 @@ export function AccountPage({
   }, [apiHost, wallet]);
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!data) return <div className="page"><div className="muted">Loading account {wallet}…</div></div>;
+  if (!data) return <div className="page"><div className="muted">{t('loadingAccount')} {wallet}…</div></div>;
 
   return (
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Account</h2>
+          <h2>{t('accountTitle')}</h2>
           <span className="pill pill-ok mono">{formatQed(data.account.balance_lemma)}</span>
         </div>
         <dl className="kv-grid">
-          <dt>Wallet ID</dt>
+          <dt>{t('walletIdLabel')}</dt>
           <dd className="mono break-all">{data.wallet}</dd>
-          <dt>Balance</dt>
+          <dt>{t('balanceLabel')}</dt>
           <dd className="mono strong">{formatQed(data.account.balance_lemma)} ({data.account.balance_lemma ?? '0'} lemma)</dd>
-          <dt>Base Seq / Window W</dt>
-          <dd className="mono">seq {data.account.base_seq ?? '0'} · concurrency W={data.account.recommended_window_w ?? 1}</dd>
-          <dt>On-Chain PubKey Cached</dt>
-          <dd className="mono">{data.account.pubkey_cached ? 'yes (omits ML-DSA pubkey in headers)' : 'no (first tx includes pubkey)'}</dd>
+          <dt>{t('baseSeqWindow')}</dt>
+          <dd className="mono">
+            seq {data.account.base_seq ?? '0'} · {t('concurrencyLabel')} W={data.account.recommended_window_w ?? 1}
+          </dd>
+          <dt>{t('pubkeyCachedLabel')}</dt>
+          <dd className="mono">
+            {data.account.pubkey_cached ? t('pubkeyCachedYes') : t('pubkeyCachedNo')}
+          </dd>
         </dl>
       </div>
 
       <div className="panel">
-        <div className="panel-head"><h2>Recent Transactions ({data.recent_txs.length})</h2></div>
+        <div className="panel-head"><h2>{t('recentTxsTitle')} ({data.recent_txs.length})</h2></div>
         <div className="table-wrap">
           <table>
             <thead>
-              <tr><th>Tx CID</th><th>Block</th><th>Kind</th><th>Verdict</th></tr>
+              <tr>
+                <th>{t('colTxCid')}</th>
+                <th>{t('colBlock')}</th>
+                <th>{t('colKind')}</th>
+                <th>{t('colVerdict')}</th>
+              </tr>
             </thead>
             <tbody>
-              {data.recent_txs.map((t) => {
-                const v = verdictInfo(t.verdict_kind);
+              {data.recent_txs.map((tx) => {
+                const v = verdictInfo(tx.verdict_kind);
                 return (
-                  <tr key={t.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${t.tx_cid}`)}>
-                    <td className="mono accent">{shortHash(t.tx_cid, 12, 8)}</td>
-                    <td className="mono">#{t.block_height}</td>
-                    <td className="mono">{t.tx_kind_name}</td>
+                  <tr key={tx.tx_cid} className="row-click" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
+                    <td className="mono accent">{shortHash(tx.tx_cid, 12, 8)}</td>
+                    <td className="mono">#{tx.block_height}</td>
+                    <td className="mono">{tx.tx_kind_name}</td>
                     <td><span className={`pill pill-${v.tone}`}>{v.label}</span></td>
                   </tr>
                 );
@@ -529,6 +545,7 @@ export function FaucetPage({
   apiHost: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [walletId, setWalletId] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<FaucetResponse | null>(null);
@@ -553,37 +570,34 @@ export function FaucetPage({
     <div className="page">
       <div className="panel narrow-panel">
         <div className="panel-head">
-          <h2>Devnet Faucet (0xF0 Airdrop)</h2>
-          <span className="pill pill-info">DEVNET ONLY</span>
+          <h2>{t('faucetTitle')}</h2>
+          <span className="pill pill-info">{t('devnetOnly')}</span>
         </div>
-        <p className="muted">
-          Paste any 64-character hex Lemmarium wallet ID (ML-DSA-44 or Ed25519) to request Devnet test QED.
-          Rate-limited per IP and per wallet.
-        </p>
+        <p className="muted">{t('faucetDesc')}</p>
         <form onSubmit={handleSubmit} className="faucet-form">
           <input
             className="input input-mono"
             value={walletId}
             onChange={(e) => setWalletId(e.target.value)}
-            placeholder="64-hex wallet_id (e.g. from lemmarium-cli wallet show)"
+            placeholder={t('faucetPlaceholder')}
             required
           />
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? 'Submitting 0xF0 Airdrop…' : 'Request Devnet QED'}
+            {busy ? t('faucetSubmitting') : t('faucetSubmit')}
           </button>
         </form>
         {err && <div className="alert alert-err">{err}</div>}
         {result && (
           <div className="alert alert-ok">
-            <div><strong>Airdrop Submitted!</strong></div>
+            <div><strong>{t('faucetSuccess')}</strong></div>
             <div className="mono small break-all">
-              Tx:{' '}
+              {t('faucetTxLabel')}{' '}
               <button type="button" className="link-btn mono" onClick={() => onNavigate(`/tx/${result.tx_cid}`)}>
                 {result.tx_cid}
               </button>
             </div>
             <div className="mono small break-all">
-              Recipient:{' '}
+              {t('faucetRecipientLabel')}{' '}
               <button type="button" className="link-btn mono" onClick={() => onNavigate(`/account/${result.recipient}`)}>
                 {result.recipient}
               </button>
@@ -604,6 +618,7 @@ export function SearchPage({
   query: string;
   onNavigate: (path: string) => void;
 }) {
+  const { t } = useI18n();
   const [res, setRes] = useState<SearchResponse | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -626,7 +641,7 @@ export function SearchPage({
   }, [apiHost, query]);
 
   if (err) return <div className="page"><div className="alert alert-err">{err}</div></div>;
-  if (!res) return <div className="page"><div className="muted">Searching “{query}”…</div></div>;
+  if (!res) return <div className="page"><div className="muted">{t('searching')} “{query}”…</div></div>;
 
   const isHex64 = /^[0-9a-fA-F]{64}$/.test(query.trim());
 
@@ -634,21 +649,21 @@ export function SearchPage({
     <div className="page">
       <div className="panel">
         <div className="panel-head">
-          <h2>Search Results for “{res.query}”</h2>
+          <h2>{t('searchResultsFor')} “{res.query}”</h2>
           {isHex64 && (
             <button
               type="button"
               className="btn btn-sm"
               onClick={() => onNavigate(`/account/${query.trim().toLowerCase()}`)}
             >
-              Inspect as Wallet Account →
+              {t('inspectWalletBtn')}
             </button>
           )}
         </div>
 
-        <h3>Goals ({res.goals.length})</h3>
+        <h3>{t('searchGoals')} ({res.goals.length})</h3>
         {res.goals.length === 0 ? (
-          <p className="muted">No matching goals.</p>
+          <p className="muted">{t('noMatchingGoals')}</p>
         ) : (
           <ul className="hit-list">
             {res.goals.map((g) => (
@@ -663,9 +678,9 @@ export function SearchPage({
           </ul>
         )}
 
-        <h3>Stubs & Proofs ({res.stubs.length})</h3>
+        <h3>{t('searchStubs')} ({res.stubs.length})</h3>
         {res.stubs.length === 0 ? (
-          <p className="muted">No matching stubs.</p>
+          <p className="muted">{t('noMatchingStubs')}</p>
         ) : (
           <ul className="hit-list">
             {res.stubs.map((s) => (
@@ -679,31 +694,31 @@ export function SearchPage({
           </ul>
         )}
 
-        <h3>Transactions ({res.txs.length})</h3>
+        <h3>{t('searchTxs')} ({res.txs.length})</h3>
         {res.txs.length === 0 ? (
-          <p className="muted">No matching transactions.</p>
+          <p className="muted">{t('noMatchingTxs')}</p>
         ) : (
           <ul className="hit-list">
-            {res.txs.map((t) => (
-              <li key={t.tx_cid}>
-                <button type="button" className="link-btn mono" onClick={() => onNavigate(`/tx/${t.tx_cid}`)}>
-                  {t.tx_cid}
+            {res.txs.map((tx) => (
+              <li key={tx.tx_cid}>
+                <button type="button" className="link-btn mono" onClick={() => onNavigate(`/tx/${tx.tx_cid}`)}>
+                  {tx.tx_cid}
                 </button>{' '}
-                <span className="mono muted">#{t.block_height} · {t.tx_kind_name}</span>
+                <span className="mono muted">#{tx.block_height} · {tx.tx_kind_name}</span>
               </li>
             ))}
           </ul>
         )}
 
-        <h3>Blocks ({res.blocks.length})</h3>
+        <h3>{t('searchBlocks')} ({res.blocks.length})</h3>
         {res.blocks.length === 0 ? (
-          <p className="muted">No matching blocks.</p>
+          <p className="muted">{t('noMatchingBlocks')}</p>
         ) : (
           <ul className="hit-list">
             {res.blocks.map((b) => (
               <li key={b.height}>
                 <button type="button" className="link-btn mono" onClick={() => onNavigate(`/blocks/${b.height}`)}>
-                  Block #{b.height}
+                  {t('blockTitle')} #{b.height}
                 </button>{' '}
                 <span className="mono muted">{shortHash(b.header_hash, 12, 8)}</span>
               </li>
