@@ -155,17 +155,9 @@ export interface RosterNode {
   last_seen_unix_ms?: string | null;
 }
 
-export interface NetworkPeer {
-  node_id: string;
-  role: 'archive' | 'validator' | 'observer' | string;
-  software_version: string | null;
-  connected: boolean;
-  last_seen_unix_ms: string;
-}
-
-export interface PeersResponse {
-  peers: NetworkPeer[];
-  version_counts: Record<string, number>;
+export interface RosterResponse {
+  roster: RosterNode[];
+  version_counts?: Record<string, number>;
 }
 
 export interface AccountResponse {

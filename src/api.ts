@@ -6,8 +6,7 @@ import type {
   FeePoint,
   GoalDetailResponse,
   GoalRow,
-  PeersResponse,
-  RosterNode,
+  RosterResponse,
   SearchResponse,
   SourceResponse,
   StatusResponse,
@@ -183,15 +182,9 @@ export const explorerApi = {
     apiFetch<StubDetailResponse>(host, `/api/v1/stubs/${encodeURIComponent(key)}`),
 
   listRoster: (host: string, archiveOnly = false) =>
-    apiFetch<{ roster: RosterNode[] }>(
+    apiFetch<RosterResponse>(
       host,
       `/api/v1/roster?archive_only=${archiveOnly ? 'true' : 'false'}`,
-    ),
-
-  listPeers: (host: string, rosterOnly = false) =>
-    apiFetch<PeersResponse>(
-      host,
-      `/api/v1/peers?roster_only=${rosterOnly ? 'true' : 'false'}`,
     ),
 
   getAccount: (host: string, wallet: string) =>

@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { explorerApi, formatQed, shortHash, verdictInfo } from '../api';
 import { LeanCode } from '../components/LeanCode';
-import { useI18n, type MsgKey } from '../i18n';
+import { useI18n } from '../i18n';
 import type {
   AccountResponse,
   FaucetResponse,
-  NetworkPeer,
   RosterNode,
   SearchResponse,
   SourceResponse,
@@ -18,17 +17,6 @@ function formatUnixMs(msStr?: string | null): string {
   const n = Number(msStr);
   if (!Number.isFinite(n) || n <= 0) return '—';
   return new Date(n).toLocaleString();
-}
-
-function roleBadge(role: string, t: (k: MsgKey) => string): { label: string; tone: string } {
-  switch (role) {
-    case 'archive':
-      return { label: t('roleArchive'), tone: 'ok' };
-    case 'validator':
-      return { label: t('roleValidator'), tone: 'info' };
-    default:
-      return { label: t('roleObserver'), tone: 'neutral' };
-  }
 }
 
 export function TxsListPage({
@@ -274,22 +262,27 @@ export function RosterPage({
   const { t } = useI18n();
   const [archiveOnly, setArchiveOnly] = useState(false);
   const [nodes, setNodes] = useState<RosterNode[]>([]);
-  const [peers, setPeers] = useState<NetworkPeer[]>([]);
   const [versionCounts, setVersionCounts] = useState<Record<string, number>>({});
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
-      explorerApi.listRoster(apiHost, archiveOnly),
-      explorerApi.listPeers(apiHost, false).catch(() => null),
-    ])
-      .then(([rosterRes, peersRes]) => {
+    explorerApi
+      .listRoster(apiHost, archiveOnly)
+      .then((rosterRes) => {
         if (!cancelled) {
-          setNodes(rosterRes.data.roster);
-          if (peersRes) {
-            setPeers(peersRes.data.peers);
-            setVersionCounts(peersRes.data.version_counts ?? {});
+          const list = rosterRes.data.roster;
+          setNodes(list);
+          if (rosterRes.data.version_counts) {
+            setVersionCounts(rosterRes.data.version_counts);
+          } else {
+            const counts: Record<string, number> = {};
+            for (const n of list) {
+              if (n.software_version) {
+                counts[n.software_version] = (counts[n.software_version] ?? 0) + 1;
+              }
+            }
+            setVersionCounts(counts);
           }
           setErr(null);
         }
@@ -311,14 +304,21 @@ export function RosterPage({
       <div className="panel">
         <div className="panel-head">
           <h2>{t('rosterTitle')} ({nodes.length})</h2>
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={archiveOnly}
-              onChange={(e) => setArchiveOnly(e.target.checked)}
-            />
-            {t('archiveOnlyCheckbox')}
-          </label>
+          <div className="panel-head-actions">
+            {versionEntries.map(([ver, cnt]) => (
+              <span key={ver} className="pill pill-info ml-xs mono">
+                v{ver}: {cnt}
+              </span>
+            ))}
+            <label className="checkbox-row ml-xs">
+              <input
+                type="checkbox"
+                checked={archiveOnly}
+                onChange={(e) => setArchiveOnly(e.target.checked)}
+              />
+              {t('archiveOnlyCheckbox')}
+            </label>
+          </div>
         </div>
         {err && <div className="alert alert-err">{err}</div>}
         <div className="table-wrap">
@@ -381,66 +381,6 @@ export function RosterPage({
                   </td>
                 </tr>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div className="panel">
-        <div className="panel-head">
-          <h2>{t('observedPeersTitle')} ({peers.length})</h2>
-          {versionEntries.length > 0 && (
-            <div>
-              {versionEntries.map(([ver, cnt]) => (
-                <span key={ver} className="pill pill-info ml-xs mono">
-                  v{ver}: {cnt}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>{t('colNodeId')}</th>
-                <th>{t('colRole')}</th>
-                <th>{t('colStatus')}</th>
-                <th>{t('colSignedVersion')}</th>
-                <th>{t('colLastSeen')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {peers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="muted">
-                    {t('noPeersYet')}
-                  </td>
-                </tr>
-              ) : (
-                peers.map((p) => {
-                  const badge = roleBadge(p.role, t);
-                  return (
-                    <tr key={p.node_id}>
-                      <td className="mono" title={p.node_id}>
-                        {shortHash(p.node_id, 10, 6)}
-                      </td>
-                      <td>
-                        <span className={`pill pill-${badge.tone}`}>{badge.label}</span>
-                      </td>
-                      <td>
-                        <span className={`pill pill-${p.connected ? 'ok' : 'neutral'}`}>
-                          {p.connected ? t('statusConnected') : t('statusSeen')}
-                        </span>
-                      </td>
-                      <td className="mono">
-                        {p.software_version ? `v${p.software_version}` : '—'}
-                      </td>
-                      <td className="mono muted">{formatUnixMs(p.last_seen_unix_ms)}</td>
-                    </tr>
-                  );
-                })
-              )}
             </tbody>
           </table>
         </div>
